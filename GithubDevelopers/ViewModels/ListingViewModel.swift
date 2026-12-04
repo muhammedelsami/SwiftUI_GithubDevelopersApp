@@ -1,55 +1,58 @@
-//
-//  ListingViewModel.swift
-//  GithubDevelopers
-//
-//  Created by Muhammed Elşami on 24.08.2024.
-//
-
 import Foundation
-import SwiftUI
+import Observation
 
-class ListingViewModel: ObservableObject {
-    @Published var developers: [Developer] = []
-    @Published var isGridView: Bool = false
-    @Published var isLoading: Bool = false
-    @Published var totalDevelopers: Int = 0
+@MainActor
+@Observable
+final class ListingViewModel {
+    private(set) var developers: [Developer] = []
+    private(set) var totalDevelopers = 0
+    private(set) var isLoading = false
+    private(set) var errorMessage: String?
+    var isGridView = false
 
-    var currentPage = 1
-    private let city: String
-    private let count = 20
+    let city: String
+    private let service = DeveloperSearchService()
+    private var currentPage = 0
+    private let pageSize = 20
 
     init(city: String) {
         self.city = city
-        fetchDevelopers(page: currentPage)
     }
 
-    func fetchDevelopers(page: Int) {
-        let urlString = "https://api.github.com/search/users?q=location:\(city)&page=\(page)&per_page=\(count)"
-        guard let url = URL(string: urlString) else { return }
+    var canLoadMore: Bool {
+        !isLoading && (currentPage == 0 || developers.count < min(totalDevelopers, 1_000))
+    }
 
+    func loadInitial() async {
+        guard currentPage == 0 else { return }
+        await loadMore()
+    }
+
+    func loadMore() async {
+        guard canLoadMore else { return }
         isLoading = true
-        URLSession.shared.dataTask(with: url) { data, response, error in
-            DispatchQueue.main.async {
-                self.isLoading = false
-            }
-            if let data = data {
-                if let response = try? JSONDecoder().decode(GitHubResponse.self, from: data) {
-                    DispatchQueue.main.async {
-                        self.developers.append(contentsOf: response.items)
-                        self.totalDevelopers = response.total_count
-                    }
-                }
-            }
-        }.resume()
+        errorMessage = nil
+        defer { isLoading = false }
+
+        do {
+            let nextPage = currentPage + 1
+            let response = try await service.fetchDevelopers(in: city, page: nextPage, perPage: pageSize)
+            try Task.checkCancellation()
+            developers.append(contentsOf: response.items)
+            totalDevelopers = response.totalCount
+            currentPage = nextPage
+        } catch is CancellationError {
+            return
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
-    func loadMoreDevelopers() {
-        currentPage += 1
-        fetchDevelopers(page: currentPage)
-    }
-
-    func toggleViewMode() {
-        isGridView.toggle()
+    func refresh() async {
+        guard !isLoading else { return }
+        developers = []
+        totalDevelopers = 0
+        currentPage = 0
+        await loadMore()
     }
 }
-

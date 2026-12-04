@@ -10,12 +10,11 @@
 		AE644BB92C733C7D002C468F /* GithubDevelopersApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE644BB82C733C7D002C468F /* GithubDevelopersApp.swift */; };
 		AE644BBD2C733C80002C468F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AE644BBC2C733C80002C468F /* Assets.xcassets */; };
 		AE644BC02C733C80002C468F /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AE644BBF2C733C80002C468F /* Preview Assets.xcassets */; };
-		AE644BC72C733D26002C468F /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE644BC62C733D26002C468F /* SplashView.swift */; };
 		AE644BC92C733D5C002C468F /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE644BC82C733D5C002C468F /* HomeView.swift */; };
 		AE644BCB2C734111002C468F /* ListingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE644BCA2C734111002C468F /* ListingView.swift */; };
 		AE69DC8B2C735FF4001AE9DE /* DeveloperDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE69DC8A2C735FF4001AE9DE /* DeveloperDetailView.swift */; };
+		AE6F8FB130C2A9B6004C1569 /* DeveloperSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE6F8FB030C2A9B6004C1569 /* DeveloperSearchService.swift */; };
 		AEFC9A7D2C7A547C00C2EBA2 /* Developer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEFC9A7C2C7A547C00C2EBA2 /* Developer.swift */; };
-		AEFC9A7F2C7A549700C2EBA2 /* City.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEFC9A7E2C7A549700C2EBA2 /* City.swift */; };
 		AEFC9A832C7A575700C2EBA2 /* GitHubResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEFC9A822C7A575700C2EBA2 /* GitHubResponse.swift */; };
 		AEFC9A852C7A57D500C2EBA2 /* ListingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEFC9A842C7A57D500C2EBA2 /* ListingViewModel.swift */; };
 		AEFC9A872C7A5B0300C2EBA2 /* DeveloperDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEFC9A862C7A5B0300C2EBA2 /* DeveloperDetailViewModel.swift */; };
@@ -29,12 +28,11 @@
 		AE644BB82C733C7D002C468F /* GithubDevelopersApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GithubDevelopersApp.swift; sourceTree = "<group>"; };
 		AE644BBC2C733C80002C468F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AE644BBF2C733C80002C468F /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		AE644BC62C733D26002C468F /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
 		AE644BC82C733D5C002C468F /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		AE644BCA2C734111002C468F /* ListingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListingView.swift; sourceTree = "<group>"; };
 		AE69DC8A2C735FF4001AE9DE /* DeveloperDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperDetailView.swift; sourceTree = "<group>"; };
+		AE6F8FB030C2A9B6004C1569 /* DeveloperSearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperSearchService.swift; sourceTree = "<group>"; };
 		AEFC9A7C2C7A547C00C2EBA2 /* Developer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Developer.swift; sourceTree = "<group>"; };
-		AEFC9A7E2C7A549700C2EBA2 /* City.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = City.swift; sourceTree = "<group>"; };
 		AEFC9A822C7A575700C2EBA2 /* GitHubResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubResponse.swift; sourceTree = "<group>"; };
 		AEFC9A842C7A57D500C2EBA2 /* ListingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListingViewModel.swift; sourceTree = "<group>"; };
 		AEFC9A862C7A5B0300C2EBA2 /* DeveloperDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperDetailViewModel.swift; sourceTree = "<group>"; };
@@ -97,7 +95,6 @@
 			isa = PBXGroup;
 			children = (
 				AEFC9A7C2C7A547C00C2EBA2 /* Developer.swift */,
-				AEFC9A7E2C7A549700C2EBA2 /* City.swift */,
 				AEFC9A822C7A575700C2EBA2 /* GitHubResponse.swift */,
 				AEFC9A882C7A5B5900C2EBA2 /* DeveloperDetail.swift */,
 			);
@@ -108,7 +105,6 @@
 			isa = PBXGroup;
 			children = (
 				AE644BC82C733D5C002C468F /* HomeView.swift */,
-				AE644BC62C733D26002C468F /* SplashView.swift */,
 				AE644BCA2C734111002C468F /* ListingView.swift */,
 				AE69DC8A2C735FF4001AE9DE /* DeveloperDetailView.swift */,
 			);
@@ -128,6 +124,7 @@
 			isa = PBXGroup;
 			children = (
 				AEFC9A8A2C7A5C1700C2EBA2 /* DeveloperDetailService.swift */,
+				AE6F8FB030C2A9B6004C1569 /* DeveloperSearchService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -214,13 +211,12 @@
 				AEFC9A832C7A575700C2EBA2 /* GitHubResponse.swift in Sources */,
 				AE69DC8B2C735FF4001AE9DE /* DeveloperDetailView.swift in Sources */,
 				AE644BC92C733D5C002C468F /* HomeView.swift in Sources */,
+				AE6F8FB130C2A9B6004C1569 /* DeveloperSearchService.swift in Sources */,
 				AE644BB92C733C7D002C468F /* GithubDevelopersApp.swift in Sources */,
 				AEFC9A8B2C7A5C1700C2EBA2 /* DeveloperDetailService.swift in Sources */,
 				AEFC9A8D2C7A5CCF00C2EBA2 /* Color+AppColors.swift in Sources */,
 				AEFC9A852C7A57D500C2EBA2 /* ListingViewModel.swift in Sources */,
 				AEFC9A892C7A5B5900C2EBA2 /* DeveloperDetail.swift in Sources */,
-				AE644BC72C733D26002C468F /* SplashView.swift in Sources */,
-				AEFC9A7F2C7A549700C2EBA2 /* City.swift in Sources */,
 				AEFC9A872C7A5B0300C2EBA2 /* DeveloperDetailViewModel.swift in Sources */,
 				AEFC9A7D2C7A547C00C2EBA2 /* Developer.swift in Sources */,
 			);

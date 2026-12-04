@@ -1,235 +1,270 @@
 import SwiftUI
 
 struct ListingView: View {
-    let city: String
-    @State private var developers: [Developer] = []
-    @State private var isGridView: Bool = false
-    @State private var currentPage = 1
-    @State private var count = 20
-    @State private var isLoading = false
-    @State private var totalDevelopers = 0
-    
-    var body: some View {
-        NavigationView {
-            VStack {
-                // Üst Başlık (Navbar)
-                HeaderView(isGridView: $isGridView)
+    @State private var viewModel: ListingViewModel
 
-                if developers.isEmpty {
-                    // Eğer geliştirici listesi boşsa yüklenme durumu göster
-                    EmptyStateView()
-                } else {
-                    // Eğer geliştirici listesi doluysa grid veya liste görünümünde göster
-                    if isGridView {
-                        GridView(developers: developers, isLoading: $isLoading, loadMore: loadMoreDevelopers)
-                    } else {
-                        ListView(developers: developers, isLoading: $isLoading, loadMore: loadMoreDevelopers)
-                    }
-                }
-            }
-            .onAppear {
-                fetchDevelopers(page: currentPage)
-            }
-            //.navigationBarTitle("\(city) Developers (\(totalDevelopers))", displayMode: .inline)
-            .background(Color.appBackground)
-        }
+    init(city: String) {
+        _viewModel = State(initialValue: ListingViewModel(city: city))
     }
-
-    private func fetchDevelopers(page: Int) {
-        let urlString = "https://api.github.com/search/users?q=location:\(city)&page=\(page)&per_page=\(count)"
-        guard let url = URL(string: urlString) else { return }
-
-        isLoading = true
-        URLSession.shared.dataTask(with: url) { data, response, error in
-            DispatchQueue.main.async {
-                isLoading = false
-            }
-            if let data = data {
-                if let response = try? JSONDecoder().decode(GitHubResponse.self, from: data) {
-                    DispatchQueue.main.async {
-                        self.developers.append(contentsOf: response.items)
-                        self.totalDevelopers = response.total_count 
-                    }
-                }
-            }
-        }.resume()
-    }
-    
-    private func loadMoreDevelopers() {
-        currentPage += 1
-        fetchDevelopers(page: currentPage)
-    }
-}
-
-struct HeaderView: View {
-    @Binding var isGridView: Bool
-
-    var body: some View {
-        HStack {
-            Button(action: {
-                if let window = UIApplication.shared.windows.first {
-                    window.rootViewController = UIHostingController(rootView: HomeView())
-                    window.makeKeyAndVisible()
-                }
-            }) {
-                Image(systemName: "arrow.left")
-                    .foregroundColor(.white)
-                    .padding()
-            }
-            
-            Spacer()
-            
-            Button(action: {
-                isGridView.toggle()
-            }) {
-                Image(systemName: isGridView ? "rectangle.grid.2x2" : "list.bullet")
-                    .foregroundColor(.white)
-                    .padding()
-            }
-        }
-        .background(Color.appBackground)
-    }
-}
-
-struct EmptyStateView: View {
-    var body: some View {
-        Spacer()
-        ProgressView("Loading developers...")
-            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-            .foregroundColor(.white)
-            .scaleEffect(1.0)
-            .padding()
-            .font(.body)
-        Spacer()
-    }
-}
-
-struct GridView: View {
-    let developers: [Developer]
-    @Binding var isLoading: Bool
-    let loadMore: () -> Void
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150))], spacing: 20) {
-                ForEach(developers) { developer in
-                    NavigationLink(destination: DeveloperDetailView(username: developer.login)) {
-                        DeveloperCard(developer: developer)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-                
-                if isLoading {
-                    ProgressView()
-                        .padding()
-                } else {
-                    Color.clear
-                        .onAppear {
-                            loadMore()
+            VStack(alignment: .leading, spacing: 24) {
+                ListingHeader(
+                    city: viewModel.city,
+                    count: viewModel.totalDevelopers,
+                    isGridView: $viewModel.isGridView
+                )
+
+                if viewModel.developers.isEmpty {
+                    if viewModel.isLoading {
+                        ProgressView("Finding developers…")
+                            .frame(maxWidth: .infinity, minHeight: 240)
+                    } else if let error = viewModel.errorMessage {
+                        FeedbackView(
+                            symbol: "wifi.exclamationmark",
+                            title: "Couldn’t load developers",
+                            message: error,
+                            buttonTitle: "Try again"
+                        ) {
+                            Task { await viewModel.loadMore() }
                         }
+                    } else {
+                        FeedbackView(
+                            symbol: "person.crop.circle.badge.questionmark",
+                            title: "No developers found",
+                            message: "Try another city or a broader location.",
+                            buttonTitle: nil,
+                            action: nil
+                        )
+                    }
+                } else {
+                    if viewModel.isGridView {
+                        DeveloperGrid(developers: viewModel.developers)
+                    } else {
+                        DeveloperList(developers: viewModel.developers)
+                    }
+
+                    if let error = viewModel.errorMessage {
+                        Text(error)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if viewModel.canLoadMore || viewModel.isLoading {
+                        Button {
+                            Task { await viewModel.loadMore() }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                if viewModel.isLoading {
+                                    ProgressView()
+                                } else {
+                                    Text("Load more")
+                                }
+                                Spacer()
+                            }
+                            .font(.headline)
+                            .padding(16)
+                            .background(Color.appSurface, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                        .disabled(viewModel.isLoading)
+                    }
                 }
             }
-            .padding()
+            .frame(maxWidth: 720)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity)
         }
-        .background(Color.appBackground)
+        .background(Color.appBackground.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(viewModel.city)
+                    .font(.headline)
+            }
+        }
+        .task {
+            await viewModel.loadInitial()
+        }
+        .refreshable {
+            await viewModel.refresh()
+        }
     }
 }
 
-struct ListView: View {
-    let developers: [Developer]
-    @Binding var isLoading: Bool
-    let loadMore: () -> Void
+private struct ListingHeader: View {
+    let city: String
+    let count: Int
+    @Binding var isGridView: Bool
 
     var body: some View {
-        List {
-            
-            ForEach(developers) { developer in
-                ZStack {
-                    NavigationLink(destination: DeveloperDetailView(username: developer.login)) {
-                        EmptyView()
-                    }
-                    .opacity(0.0)
-                    DeveloperRow(developer: developer)
-                        .listRowBackground(Color.appBackground)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Developers in \(city)")
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
+                Text(count == 0 ? "Explore GitHub profiles" : "\(count.formatted()) profiles found")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button {
+                    isGridView.toggle()
+                } label: {
+                    Label(
+                        isGridView ? "Show list" : "Show grid",
+                        systemImage: isGridView ? "list.bullet" : "square.grid.2x2"
+                    )
+                    .labelStyle(.iconOnly)
+                    .font(.headline)
+                    .frame(width: 42, height: 42)
+                    .background(Color.appSurface, in: RoundedRectangle(cornerRadius: 13))
                 }
-                .listRowBackground(Color.clear)
-            }
-            
-            if isLoading {
-                HStack(alignment: .center) {
-                    ProgressView()
-                        .padding()
-                }
-                .frame(maxWidth: .infinity)
-                .frame(alignment: .center)
-                .listRowBackground(Color.clear)
-            } else {
-                Color.clear
-                    .onAppear {
-                        loadMore()
-                    }
+                .accessibilityLabel(isGridView ? "Show list" : "Show grid")
             }
         }
-        .listStyle(PlainListStyle())
     }
 }
 
-struct DeveloperRow: View {
+private struct DeveloperList: View {
+    let developers: [Developer]
+
+    var body: some View {
+        LazyVStack(spacing: 12) {
+            ForEach(developers) { developer in
+                NavigationLink {
+                    DeveloperDetailView(username: developer.login)
+                } label: {
+                    DeveloperRow(developer: developer)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+private struct DeveloperGrid: View {
+    let developers: [Developer]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+            ForEach(developers) { developer in
+                NavigationLink {
+                    DeveloperDetailView(username: developer.login)
+                } label: {
+                    DeveloperCard(developer: developer)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+private struct DeveloperRow: View {
     let developer: Developer
 
     var body: some View {
-        HStack {
-            AsyncImage(url: URL(string: developer.avatar_url)) { image in
-                image.resizable()
-            } placeholder: {
-                ProgressView()
-            }
-            .frame(width: 50, height: 50)
-            .clipShape(Circle())
+        HStack(spacing: 14) {
+            DeveloperAvatar(url: developer.avatarUrl, size: 54)
 
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(developer.login)
                     .font(.headline)
-                    .foregroundColor(.white)
-                Text("GitHub Developer")
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text("View GitHub profile")
                     .font(.subheadline)
-                    .foregroundColor(.gray)
+                    .foregroundStyle(.secondary)
             }
-            Spacer()
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.tertiary)
         }
-        .padding()
-        .background(Color(.systemGray6).opacity(0.2))
-        .cornerRadius(10)
+        .padding(16)
+        .background(Color.appSurface, in: RoundedRectangle(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
     }
 }
 
-struct DeveloperCard: View {
+private struct DeveloperCard: View {
     let developer: Developer
 
     var body: some View {
-        VStack {
-            AsyncImage(url: URL(string: developer.avatar_url)) { image in
-                image.resizable()
-            } placeholder: {
-                ProgressView()
-            }
-            .frame(width: 100, height: 100)
-            .clipShape(Circle())
-            .padding()
-
+        VStack(spacing: 12) {
+            DeveloperAvatar(url: developer.avatarUrl, size: 76)
             Text(developer.login)
-                .font(.headline)
-                .foregroundColor(.white)
-                .padding()
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
                 .lineLimit(1)
         }
-        .frame(minWidth: 180)
-        .background(Color(.systemGray6).opacity(0.2))
-        .cornerRadius(10)
-        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 22)
+        .padding(.horizontal, 12)
+        .background(Color.appSurface, in: RoundedRectangle(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct DeveloperAvatar: View {
+    let url: URL
+    let size: CGFloat
+
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFill()
+            } else {
+                Image(systemName: "person.crop.circle.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Color.appAccent.opacity(0.35))
+                    .padding(10)
+                    .background(Color.appAccentSoft)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    }
+}
+
+struct FeedbackView: View {
+    let symbol: String
+    let title: String
+    let message: String
+    let buttonTitle: String?
+    let action: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 36, weight: .light))
+                .foregroundStyle(Color.appAccent)
+                .padding(.bottom, 6)
+            Text(title)
+                .font(.title3.weight(.semibold))
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            if let buttonTitle, let action {
+                Button(buttonTitle, action: action)
+                    .font(.headline)
+                    .padding(.top, 8)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 240)
+        .padding(24)
     }
 }
 
 #Preview {
-    ListingView(city: "Sivas")
+    NavigationStack {
+        ListingView(city: "Istanbul")
+    }
 }

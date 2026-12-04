@@ -1,49 +1,34 @@
-//
-//  DeveloperDetailViewModel.swift
-//  GithubDevelopers
-//
-//  Created by Muhammed Elşami on 24.08.2024.
-//
-
 import Foundation
-import SwiftUI
+import Observation
 
-class DeveloperDetailViewModel: ObservableObject {
-    @Published var developerDetail: DeveloperDetail?
-    @Published var isLoading = false
+@MainActor
+@Observable
+final class DeveloperDetailViewModel {
+    private(set) var developerDetail: DeveloperDetail?
+    private(set) var isLoading = false
+    private(set) var errorMessage: String?
 
     let username: String
-    private let service: DeveloperDetailService
+    private let service = DeveloperDetailService()
 
-    init(username: String, service: DeveloperDetailService = DeveloperDetailService()) {
+    init(username: String) {
         self.username = username
-        self.service = service
     }
 
-    func fetchDeveloperDetail() {
+    func load() async {
+        guard !isLoading, developerDetail == nil else { return }
         isLoading = true
-        service.fetchDeveloperDetail(for: username) { [weak self] detail in
-            self?.isLoading = false
-            self?.developerDetail = detail
-        }
-    }
+        errorMessage = nil
+        defer { isLoading = false }
 
-    func formatDate(_ isoDate: String) -> String {
-        let isoDateFormatter = ISO8601DateFormatter()
-        if let date = isoDateFormatter.date(from: isoDate) {
-            let formatter = DateFormatter()
-            formatter.dateStyle = .medium
-            formatter.timeStyle = .short
-            return formatter.string(from: date)
-        }
-        return "N/A"
-    }
-
-    func formatURL(_ urlString: String) -> String {
-        if urlString.lowercased().hasPrefix("http://") || urlString.lowercased().hasPrefix("https://") {
-            return urlString
-        } else {
-            return "http://\(urlString)"
+        do {
+            let detail = try await service.fetchDeveloperDetail(for: username)
+            try Task.checkCancellation()
+            developerDetail = detail
+        } catch is CancellationError {
+            return
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }
