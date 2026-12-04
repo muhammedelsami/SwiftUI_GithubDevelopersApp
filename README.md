@@ -15,7 +15,7 @@ DevFinder is a SwiftUI app for discovering GitHub developers by city. Search for
 
 | Discover | Explore | Profile |
 | --- | --- | --- |
-| ![DevFinder home screen with city search and popular cities](Screens/home.png) | ![List of GitHub developers in Istanbul](Screens/list.png) | ![muhammedelsami GitHub profile with statistics and links](Screens/detail.png) |
+| <img src="Screens/home.png" alt="DevFinder home screen with city search and popular cities" width="300"> | <img src="Screens/list.png" alt="List of GitHub developers in Istanbul" width="300"> | <img src="Screens/detail.png" alt="muhammedelsami GitHub profile with statistics and links" width="300"> |
 
 ## Requirements
 
