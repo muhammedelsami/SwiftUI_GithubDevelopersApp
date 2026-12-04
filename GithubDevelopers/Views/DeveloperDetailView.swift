@@ -215,6 +215,6 @@ private struct ProfileLinks: View {
 
 #Preview {
     NavigationStack {
-        DeveloperDetailView(username: "octocat")
+        DeveloperDetailView(username: "muhammedelsami")
     }
 }
